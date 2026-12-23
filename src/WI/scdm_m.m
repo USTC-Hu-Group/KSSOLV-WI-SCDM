@@ -1,4 +1,4 @@
-function [wan_r, Amn, cube_files] = scdm_m(fin, fout_amn)
+function [wan_r, Amn, cube_files, timing] = scdm_m(fin, fout_amn, varargin)
 %SCDM_M SCDM projections from cell-periodic scalar/spinor UNK states.
 %
 % Inputs
@@ -11,7 +11,7 @@ function [wan_r, Amn, cube_files] = scdm_m(fin, fout_amn)
 %   Amn      Cell array of projection matrices, one [nband, nwan] matrix per k.
 %   cube_files Cell array containing generated Gaussian Cube filenames.
 %
-% The SOC UNK format is assumed to be text with interleaved values:
+% Binary cache and legacy SOC UNK text use interleaved values:
 %   Re_up Im_up Re_down Im_down
 % UNK contains u_nk, with psi_nk(r) = exp(i*k.r) u_nk(r).
 % The anchor is the input point minimizing sum(abs(k_fractional)); ties
@@ -27,6 +27,19 @@ end
 if nargin < 2
     fout_amn = 'scdm.amn';
 end
+% Optional gauge-only mode for timing/energy workflows. Legacy calls still
+% construct the same orbitals and Cube files with the same operation order.
+p=inputParser; p.PartialMatching=false;
+addParameter(p,'ConstructOrbitals',true,@(x) islogical(x) && isscalar(x));
+addParameter(p,'WriteCubes',true,@(x) islogical(x) && isscalar(x));
+parse(p,varargin{:});
+construct_orbitals=p.Results.ConstructOrbitals; write_cubes=p.Results.WriteCubes;
+if write_cubes && ~construct_orbitals
+    error('scdm_m:CubeNeedsOrbitals','WriteCubes=true requires ConstructOrbitals=true.');
+end
+timing=struct('anchor_read_seconds',NaN,'qrcp_seconds',NaN, ...
+    'projection_and_optional_orbitals_seconds',NaN,'amn_write_seconds',NaN, ...
+    'cube_write_seconds',NaN,'construct_orbitals',construct_orbitals,'write_cubes',write_cubes);
 cube_files = {};
 
 [nband, nk, nwan_input, feig, focc, mu, sigma, kpts, structure] = ...
@@ -49,23 +62,27 @@ end
 fprintf('SCDM anchor: index %d, reciprocal fractions [%.12g %.12g %.12g].\n', ...
     anchor_idx, kpts(anchor_idx, :));
 
-[Psi_anchor, nx, ny, nz] = readUNK_spinor(anchor_idx, nband, input_dir);
+t=tic; [Psi_anchor, nx, ny, nz] = readUNK_spinor(anchor_idx, nband, input_dir);
+timing.anchor_read_seconds=toc(t);
 n_grid = nx * ny * nz;
 
 disp('Computing SCDM columns (QRCP)...');
-weighted_anchor = Psi_anchor .* reshape(occ(:, anchor_idx), 1, []);
+t=tic; weighted_anchor = Psi_anchor .* reshape(occ(:, anchor_idx), 1, []);
 [~, R, perm] = qr(weighted_anchor', 'vector');
 report_weighted_rank(R, nwan_input, focc, anchor_idx);
 cols = select_columns_from_qr(R, perm, nwan_input);
 nwan = numel(cols);
+timing.qrcp_seconds=toc(t);
 
 [Xs, Ys, Zs] = ndgrid(0:nx-1, 0:ny-1, 0:nz-1);
 rposFrac = [Xs(:) / nx, Ys(:) / ny, Zs(:) / nz];
 
 disp('Performing projections and constructing Wannier functions...');
 Amn = cell(nk, 1);
-wan_r_total = zeros(2 * n_grid, nwan);
+wan_r_total=[];
+if construct_orbitals, wan_r_total = zeros(2 * n_grid, nwan); end
 
+t=tic;
 for k = 1:nk
     spatial_cols = mod(cols - 1, n_grid) + 1;
     centerFrac = rposFrac(spatial_cols, :);
@@ -78,19 +95,23 @@ for k = 1:nk
     [Umn, ~, Vmn] = svd(Psi_proj', 0);
     Amn{k} = Umn * Vmn';
 
-    Psi_mixed = Psi * Amn{k};
-    phase_grid = exp(1i * 2 * pi * (rposFrac * kpts(k, :)'));
-    full_phase_grid = [phase_grid; phase_grid];
-    wan_r_total = wan_r_total + Psi_mixed .* full_phase_grid;
+    if construct_orbitals
+        Psi_mixed = Psi * Amn{k};
+        phase_grid = exp(1i * 2 * pi * (rposFrac * kpts(k, :)'));
+        full_phase_grid = [phase_grid; phase_grid];
+        wan_r_total = wan_r_total + Psi_mixed .* full_phase_grid;
+    end
 
     if mod(k, 50) == 0 || k == nk
         fprintf('Processed %d / %d k-points\n', k, nk);
     end
 end
+timing.projection_and_optional_orbitals_seconds=toc(t);
 
-wan_r = wan_r_total / nk;
+wan_r=[];
+if construct_orbitals, wan_r = wan_r_total / nk; end
 
-write_amn_soc(Amn, nk, fout_amn);
+t=tic; write_amn_soc(Amn, nk, fout_amn); timing.amn_write_seconds=toc(t);
 [amn_dir, seedname, ~] = fileparts(fout_amn);
 if isempty(amn_dir)
     amn_dir = pwd;
@@ -99,18 +120,23 @@ if isempty(seedname)
     seedname = 'scdm';
 end
 
-if isempty(structure)
+if ~write_cubes
+    disp('Calculation done. AMN written; Cube output disabled explicitly.');
+elseif isempty(structure)
     warning('scdm_m:MissingCubeMetadata', ...
         ['No Cube structure metadata was found in %s. Re-run ', ...
          'write_input_files to enable Gaussian Cube output.'], fin);
     disp('Calculation done. AMN file written; Cube output skipped.');
 else
+    t=tic;
     cube_files = write_wannier_cubes(wan_r, [nx, ny, nz], structure, ...
         seedname, amn_dir);
+    timing.cube_write_seconds=toc(t);
     disp('Calculation done. AMN and Gaussian Cube outputs written.');
 end
 
 scdm_runtime_seconds = toc(scdm_timer);
+timing.total_seconds=scdm_runtime_seconds;
 runtime_file = fullfile(input_dir, 'scdm_runtime.txt');
 write_scdm_runtime(runtime_file, scdm_runtime_seconds, fin, fout_amn);
 fprintf('scdm_m runtime: %.3f seconds (%s).\n', ...
@@ -357,17 +383,7 @@ end
 
 function [Unk, nx, ny, nz] = readUNK_spinor(k, nband_expected, input_dir)
 fname = find_unk_file(k, input_dir);
-fid = fopen(fname, 'r');
-if fid == -1
-    error('Cannot open file %s', fname);
-end
-cleanup = onCleanup(@() fclose(fid));
-
-nx = fscanf(fid, '%d', 1);
-ny = fscanf(fid, '%d', 1);
-nz = fscanf(fid, '%d', 1);
-fscanf(fid, '%d', 1);
-nband = fscanf(fid, '%d', 1);
+[nx, ny, nz, nband, raw_data] = wi_read_unk_data(fname, k);
 
 if nband ~= nband_expected
     warning('Expected %d bands, but %s header has %d bands.', ...
@@ -375,7 +391,6 @@ if nband ~= nband_expected
 end
 
 n_grid = nx * ny * nz;
-raw_data = fscanf(fid, '%g');
 
 if numel(raw_data) == 4 * n_grid * nband
     psi_up = complex(raw_data(1:4:end), raw_data(2:4:end));
@@ -405,6 +420,7 @@ end
 function fname = find_unk_file(k, input_dir)
 base = sprintf('UNK%05d', k);
 candidates = {
+    fullfile(input_dir, 'tmp', 'UNK_cache', 'wavefunctions.bin')
     fullfile(input_dir, 'tmp', [base '.NC'])
     fullfile(input_dir, 'tmp', [base '.1'])
     fullfile('tmp', [base '.NC'])

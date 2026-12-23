@@ -63,27 +63,10 @@ end
 energyBands = orient_bands_by_kpoints(energyBands, nk_path, 'energyBands');
 energybands_ev = (energyBands - crystal.efermi) * 27.211386246;
 
-compute_args = varargin;
-if requests_wi_scdm_f(compute_args) && ...
-        ~has_compute_option(compute_args, 'TransformEpsilon') && ...
-        ~has_compute_option(compute_args, 'TransformParams')
-    path_bands_abs_ev = energyBands * 27.211386246;
-    finite_path_bands = path_bands_abs_ev(isfinite(path_bands_abs_ev));
-    if isempty(finite_path_bands)
-        warning('compare_scdm_bands:NoFiniteReferenceBands', ...
-            ['Cannot infer Python-compatible TransformEpsilon from ', ...
-             'energyBands; falling back to scdm.eig top-band maximum.']);
-    else
-        python_epsilon = max(finite_path_bands);
-        compute_args = [compute_args, {'TransformEpsilon', python_epsilon}];
-        fprintf(['WI-SCDM-f Python-compatible epsilon from path bands: ', ...
-            '%.12f eV\n'], python_epsilon);
-    end
-end
-
+% Default transform parameters are evaluated on the coarse grid in scdm.eig.
 [bands_scdm, H_R, transform_info] = compute_scdm_only_bands( ...
     amn_file, 'scdm.eig', 'scdm.in', k_path_fine, crystal.efermi, ...
-    compute_args{:});
+    varargin{:});
 
 method_label = format_method_label(transform_info);
 method_tag = format_method_tag(transform_info);
@@ -189,25 +172,3 @@ function bands = orient_bands_by_kpoints(bands, nk, variable_name)
         variable_name, nrow, ncol, nk);
 end
 
-function tf = requests_wi_scdm_f(args)
-    tf = false;
-    for index = 1:(numel(args) - 1)
-        if is_text_scalar(args{index}) && strcmpi(strtrim(char(string(args{index}))), 'Method')
-            method = lower(strtrim(char(string(args{index + 1}))));
-            tf = any(strcmp(method, {'wi-scdm-f', 'wiscdmf', ...
-                'wi_scdm_f', 'scdm-f'}));
-            return;
-        end
-    end
-end
-
-function tf = has_compute_option(args, option_name)
-    tf = false;
-    for index = 1:numel(args)
-        if is_text_scalar(args{index}) && ...
-                strcmpi(strtrim(char(string(args{index}))), option_name)
-            tf = true;
-            return;
-        end
-    end
-end

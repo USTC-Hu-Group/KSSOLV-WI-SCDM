@@ -6,9 +6,7 @@ function params = wi_scdm_f_params(eigenvalues_ev, varargin)
 %
 % eigenvalues_ev is [nband x nk] in eV. In the Python-compatible default,
 % n = 0.5. If no explicit epsilon is supplied, epsilon is the maximum
-% energy of the chosen top band, matching transform.py's fallback
-% s = max(prefix.eig). compare_scdm_bands supplies the path-band maximum
-% when it is available, matching transform.py's s = max(aiida_band.dat).
+% energy of the chosen top band on the coarse grid.
 % a = 4 * (max_k E_top(k) - min_k E_top(k)) unless manually supplied.
 
     validateattributes(eigenvalues_ev, {'numeric'}, ...
@@ -53,12 +51,14 @@ function params = wi_scdm_f_params(eigenvalues_ev, varargin)
     end
 
     a = options.TransformA;
+    used_fallback_a = false;
     if isempty(a)
         top_span = max(top_energies) - min(top_energies);
         a = 4 * top_span;
         if ~(isfinite(a) && a > 0)
             full_span = max(eigenvalues_ev(:)) - min(eigenvalues_ev(:));
             a = max(0.1, 0.05 * max(full_span, 1.0));
+            used_fallback_a = true;
             warning('wi_scdm_f_params:FlatTopBand', ...
                 ['Top-band energy span is zero or invalid; using ', ...
                  'fallback TransformA = %.6g eV.'], a);
@@ -69,6 +69,7 @@ function params = wi_scdm_f_params(eigenvalues_ev, varargin)
     params.method = 'wi-scdm-f';
     params.n = double(options.TransformN);
     params.a = double(a);
+    params.used_fallback_a = used_fallback_a;
     params.epsilon = double(epsilon);
     params.top_band = top_band;
     params.inverse_samples = double(options.InverseSamples);

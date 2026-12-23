@@ -34,7 +34,7 @@ try
             manifest(end+1)=entry('pseudopotential',source,relative,folder); %#ok<AGROW>
         end
     end
-    for name={'compute_pao_projectability','write_input_files','save_scdm_provenance','ylmr','bessel','simpson','Ggrid','kssolvpptype'}
+    for name={'compute_pao_projectability','pao_spinor_harmonics','write_input_files','save_scdm_provenance','ylmr','bessel','simpson','Ggrid','kssolvpptype'}
         source=which(name{1});
         if ~isempty(source) && isfile(source)
             [~,base,ext]=fileparts(source);

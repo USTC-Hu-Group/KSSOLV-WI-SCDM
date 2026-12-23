@@ -1,24 +1,44 @@
-function write_UNK_files(BX, crystal)
-% write_UNK_files_new - 高效将倒空间波函数转换为UNK格式文件
-% 支持自旋轨道耦合 (SOC)
-%
-% 逻辑：
-% 1. 检查 crystal.nspin。
-% 2. 如果 nspin == 1 (无自旋/共线)，生成 UNK%05d.1。
-% 3. 如果 nspin == 4 (SOC)，生成 UNK%05d.NC，并处理双分量波函数。
-% 
-% 改动：
-% 1. 适配 SOC：输入波函数行数为 2*npw。
-% 2. 输出文件名适配 (.1 或 .NC)。
-% 3. 实空间转换包含两个分量 (Up/Down)。
-% 4. 归一化针对整个旋量 (Spinor)。
+function write_UNK_files(BX, crystal, write_unk)
+%WRITE_UNK_FILES 保存实空间周期波函数，支持标量和 SOC。
+% 默认写 tmp/UNK_cache/wavefunctions.bin。设置环境变量 WI_WRITE_UNK=1
+% 或传入第三个参数 true 时，按原格式写 tmp/UNKxxxxx.1 或 .NC。
+% 第三个参数优先。后续步骤按文件自动识别，无需再次设置开关。
+
+if nargin < 3
+    switch strtrim(getenv('WI_WRITE_UNK'))
+        case {'', '0'}
+            write_unk = false;
+        case '1'
+            write_unk = true;
+        otherwise
+            error('write_UNK_files:InvalidSwitch', 'WI_WRITE_UNK 必须是 0 或 1。');
+    end
+else
+    validateattributes(write_unk, {'logical','numeric'}, {'scalar','binary'}, ...
+        mfilename, 'write_unk');
+end
 
 unk_dir = fullfile(pwd, 'tmp');
 if ~exist(unk_dir, 'dir')
     mkdir(unk_dir);
 end
 
-% === 清理旧文件 ===
+% 两种模式互斥，避免后续任务读到上一轮的数据。
+% 旧版批处理用 dir('tmp/UNK*') 检查导出阶段。独立目录同时让
+% Wannier90 的绘图文件筛选跳过二进制数据。
+cache_dir = fullfile(unk_dir, 'UNK_cache');
+cache_file = fullfile(cache_dir, 'wavefunctions.bin');
+if write_unk && isfile(cache_file)
+    delete(cache_file);
+    if isfile(cache_file)
+        error('write_UNK_files:StaleCache', '无法清理旧缓存: %s', cache_file);
+    end
+    % 只移除空目录，以便旧脚本按 UNK* 统计文本文件数。
+    entries = dir(cache_dir);
+    if all(ismember({entries.name}, {'.','..'}))
+        rmdir(cache_dir);
+    end
+end
 if ~isempty(dir('UNK*.1'))
     delete('UNK*.1');
     fprintf('已清理当前文件夹内的旧 UNK*.1 文件。\n');
@@ -55,7 +75,9 @@ end
 
 is_soc = (nspin == 4);
 
-if is_soc
+if ~write_unk
+    fprintf('使用双精度波函数缓存 (nspin=%d): %s\n', nspin, cache_file);
+elseif is_soc
     fprintf('检测到 SOC 模式 (nspin=4)。将生成 UNKxxxxx.NC 文件。\n');
 else
     fprintf('检测到标准模式 (nspin=%d)。将生成 UNKxxxxx.1 文件。\n', nspin);
@@ -76,6 +98,19 @@ fprintf('网格尺寸: %d x %d x %d\n', nx, ny, nz);
 fprintf('K点数量: %d\n', nkpts);
 fprintf('能带数量: %d\n', nbands);
 fprintf('输出目录: %s\n', unk_dir);
+
+if ~write_unk
+    % WI01: little-endian, seven uint32 fields followed by fixed-size
+    % k-point blocks. The double values have the same order as UNK text.
+    if ~isfolder(cache_dir), mkdir(cache_dir); end
+    fid = fopen(cache_file, 'w', 'ieee-le');
+    if fid == -1, error('无法创建文件: %s', cache_file); end
+    cleanup = onCleanup(@() fclose(fid));
+    header = [hex2dec('57493031'), nx, ny, nz, nkpts, nbands, 1 + is_soc];
+    if fwrite(fid, header, 'uint32') ~= numel(header)
+        error('write_UNK_files:WriteFailed', '无法写入缓存头: %s', cache_file);
+    end
+end
 
 % === 循环处理每个 K 点 ===
 for ik = 1:nkpts
@@ -112,20 +147,20 @@ for ik = 1:nkpts
         end
     end
     
-    % 定义文件名
-    if is_soc
-        filename = sprintf('UNK%05d.NC', ik);
+    if write_unk
+        if is_soc
+            filename = sprintf('UNK%05d.NC', ik);
+        else
+            filename = sprintf('UNK%05d.1', ik);
+        end
+        filepath = fullfile(unk_dir, filename);
+        fid = fopen(filepath, 'w');
+        if fid == -1, error('无法创建文件: %s', filepath); end
+        cleanup = onCleanup(@() fclose(fid));
+        fprintf(fid, '%5d %5d %5d %5d %5d\n', nx, ny, nz, ik, nbands);
     else
-        filename = sprintf('UNK%05d.1', ik);
+        filepath = sprintf('k = %d/%d', ik, nkpts);
     end
-    
-    % 打开文件
-    filepath = fullfile(unk_dir, filename);
-    fid = fopen(filepath, 'w');
-    if fid == -1, error('无法创建文件: %s', filepath); end
-    
-    % 1. 写入文件头 (格式相同: nx ny nz ik nbands)
-    fprintf(fid, '%5d %5d %5d %5d %5d\n', nx, ny, nz, ik, nbands);
     
     % 2. 处理所有能带
     for iband = 1:nbands
@@ -176,12 +211,6 @@ for ik = 1:nkpts
             % Row 2: 虚部
             data_to_write = [real(psi_interleaved).'; imag(psi_interleaved).'];
             
-            % 3. 写入文件
-            % %16.10E %16.10E\n 表示一行输出两个浮点数（实部 虚部），然后换行
-            fprintf(fid, '%16.10E %16.10E\n', data_to_write);
-
-
-            
         else
             % === 标准模式处理 (单分量) ===
             
@@ -197,12 +226,17 @@ for ik = 1:nkpts
             
             % --- D. 向量化写入 ---
             data_to_write = [real(psi_grid_real(:))'; imag(psi_grid_real(:))'];
-            
+        end
+
+        if write_unk
             fprintf(fid, '%16.10E %16.10E\n', data_to_write);
+        elseif fwrite(fid, data_to_write, 'double') ~= numel(data_to_write)
+            error('write_UNK_files:WriteFailed', ...
+                '写入波函数缓存失败 (k=%d, band=%d): %s', ik, iband, cache_file);
         end
     end
     
-    fclose(fid);
+    if write_unk, clear cleanup; end
     t_end = toc(t_start);
     
     % 减少打印频率
@@ -211,5 +245,10 @@ for ik = 1:nkpts
     end
 end
 
-fprintf('所有 UNK 文件生成完毕。\n');
+clear cleanup
+if write_unk
+    fprintf('所有 UNK 文件生成完毕。\n');
+else
+    fprintf('波函数缓存生成完毕，已跳过 UNK 文本输出。\n');
+end
 end

@@ -26,6 +26,9 @@ function [err_aver, err_max, err_rms, band_error_detail] = calculate_err( ...
 %   DFT E_F; Tau is in eV. Neither is read from the SCDM parameters.
 %   Isolated eta follows the unnormalized Eq. (18) as printed; err_rms is
 %   always the separate ordinary RMS over the selected bands/k-points.
+% 'OutputFile' defaults to err.txt. New benchmarks may use a private err.txt
+% while collecting case metadata from the original working directory.
+% 'RecordMetadata' adds namespaced, one-line fields without changing metrics.
 
     validate_band_matrix(bands_scdm, 'bands_scdm');
     validate_band_matrix(energyBands, 'energyBands');
@@ -79,9 +82,9 @@ function [err_aver, err_max, err_rms, band_error_detail] = calculate_err( ...
     band_error_detail.reference_band_indices = reference_band_indices;
     band_error_detail.discarded_top_bands = options.DiscardTopBands;
 
-    fid = fopen('err.txt', 'a');
+    fid = fopen(options.OutputFile, 'a');
     if fid == -1
-        error('Cannot open err.txt for appending.');
+        error('Cannot open %s for appending.', options.OutputFile);
     end
     cleaner = onCleanup(@() fclose(fid));
 
@@ -146,8 +149,21 @@ function [err_aver, err_max, err_rms, band_error_detail] = calculate_err( ...
         fprintf(fid, 'band_weighted_max_error_eV %s\n', ...
             format_float_vector(band_error_detail.band_weighted_max_error));
     end
-    fprintf(fid, 'band_mean_weight %s\n\n', ...
+    fprintf(fid, 'band_mean_weight %s\n', ...
         format_float_vector(band_error_detail.weight));
+    keys=fieldnames(options.RecordMetadata);
+    for i=1:numel(keys)
+        value=options.RecordMetadata.(keys{i});
+        if ischar(value) || (isstring(value) && isscalar(value))
+            value=char(value);
+        elseif isnumeric(value) && isscalar(value)
+            if isfinite(value), value=sprintf('%.17g',value); else, value='unknown'; end
+        else
+            value=jsonencode(value);
+        end
+        fprintf(fid,'%s %s\n',keys{i},regexprep(value,'[\r\n]+',' '));
+    end
+    fprintf(fid,'\n');
     clear cleaner;
 
     fprintf('Band errors: MAE = %.6f eV, RMSE = %.6f eV, MAX = %.6f eV\n', ...
@@ -159,7 +175,7 @@ function [err_aver, err_max, err_rms, band_error_detail] = calculate_err( ...
         fprintf('Band metric eta_max (%s) = %.6f eV\n', ...
             band_error_detail.mode, band_error_detail.eta_max);
     end
-    fprintf('Error record appended to %s\n', fullfile(pwd, 'err.txt'));
+    fprintf('Error record appended to %s\n', options.OutputFile);
 end
 
 function options = parse_error_options(varargin)
@@ -170,6 +186,9 @@ function options = parse_error_options(varargin)
         isfinite(x) && x >= 0 && x == round(x));
     addParameter(parser, 'Method', 'unknown', ...
         @(x) ischar(x) || (isstring(x) && isscalar(x)));
+    addParameter(parser, 'OutputFile', 'err.txt', ...
+        @(x) (ischar(x) || (isstring(x) && isscalar(x))) && strlength(string(x))>0);
+    addParameter(parser, 'RecordMetadata', struct(), @(x) isstruct(x) && isscalar(x));
     addParameter(parser, 'ReferenceBandStart', 1, ...
         @(x) isnumeric(x) && isscalar(x) && isreal(x) && ...
         isfinite(x) && x >= 1 && x == round(x));
@@ -198,6 +217,13 @@ function options = parse_error_options(varargin)
     end
     options.DiscardTopBands = double(options.DiscardTopBands);
     options.Method = char(string(options.Method));
+    options.OutputFile = char(string(options.OutputFile));
+    keys=fieldnames(options.RecordMetadata);
+    for i=1:numel(keys)
+        if isempty(regexp(keys{i},'^(benchmark_|configuration_|basis_|hamiltonian_|spread_|mlwf_|transform_|gauge_|software_|timing_)','once'))
+            error('calculate_err:MetadataKey','Extra field %s must use a benchmark namespace; standard metric fields cannot be replaced.',keys{i});
+        end
+    end
     options.ReferenceBandStart = double(options.ReferenceBandStart);
     options.BandErrorMode = validatestring( ...
         lower(char(string(options.BandErrorMode))), ...
@@ -216,7 +242,7 @@ function tf = is_option_name(value)
         any(strcmpi(char(string(value)), ...
         {'DiscardTopBands', 'Method', 'ReferenceBandStart', ...
          'BandErrorMode', 'Mu', 'Sigma', 'Nu', 'Tau', 'PlotBandError', ...
-         'plot_band_error', 'ErrorPlotPrefix', 'Visible'}));
+         'plot_band_error', 'ErrorPlotPrefix', 'Visible', 'OutputFile', 'RecordMetadata'}));
 end
 
 function tf = is_empty_or_scalar_real(value)

@@ -7,11 +7,12 @@ function write_input_files(crystal, Eigvals, varargin)
 %   write_input_files(crystal, Eigvals, 'erfc', mu, sigma)
 %   write_input_files(crystal, Eigvals, n_wannier, 'erfc', mu, sigma)
 %   write_input_files(crystal, Eigvals, [], 'gaussian', mu, sigma)
-%   write_input_files(crystal, Eigvals, struct('num_wann', 8), ...)
+%   write_input_files(crystal, Eigvals, struct('num_wann', 8))
+% Options may specify pp_files in stable species order for PAO construction.
 %
 % Eigvals is the KSSOLV eigenvalue matrix in Hartree. Its expected shape is
 % [nbnd, nk]. Projectabilities are computed internally from PAOs stored in
-% UPF pseudopotentials and Bloch wavefunctions stored in ./tmp/UNK* files.
+% UPF pseudopotentials and Bloch wavefunctions in ./tmp/UNK_cache/ or UNK text.
 
     provenance = struct('status', 'started', 'stage', 'argument_parsing', ...
         'created_at', char(datetime('now','Format','yyyy-MM-dd''T''HH:mm:ss')), ...
@@ -19,7 +20,7 @@ function write_input_files(crystal, Eigvals, varargin)
     try
 
     % Preserve old positional calls while allowing n_wannier to be omitted.
-    [n_wannier, focc, mu, sigma, has_manual_mu_sigma] = ...
+    [n_wannier, focc, mu, sigma, has_manual_mu_sigma, pp_files] = ...
         parse_write_input_args(varargin);
     focc = normalize_entanglement_mode(focc);
     provenance.mode = focc;
@@ -104,8 +105,13 @@ function write_input_files(crystal, Eigvals, varargin)
     provenance.manual_num_wann = has_manual_num_wann;
     if needs_auto_fit || needs_pao_count
         count_only = ~needs_auto_fit;
-        [proj_matrix, pao_info] = compute_pao_projectability( ...
-            crystal, nbnd, nk, count_only);
+        if isempty(pp_files)
+            [proj_matrix, pao_info] = compute_pao_projectability( ...
+                crystal, nbnd, nk, count_only);
+        else
+            [proj_matrix, pao_info] = compute_pao_projectability( ...
+                crystal, nbnd, nk, count_only, [], pp_files);
+        end
     end
     provenance.pao_info = pao_info;
     provenance.projectability = proj_matrix;
@@ -118,7 +124,7 @@ function write_input_files(crystal, Eigvals, varargin)
     % 1. varargin 中若显式给出正整数，或 options.num_wann/options.n_wannier
     %    是正整数，则严格使用该手动值，不被自动结果覆盖。
     % 2. 若第三个输入为空、为零或为负数，则从 PAO 构造模块返回的
-    %    pao_info.total_count 中获取 N_PAO。SOC 情况包含两个旋量分量。
+    %    pao_info.total_count 中获取实际 PAO 列数。
     % 3. PAO 构造失败、计数无效或 N_PAO 超过当前 nbnd 时直接报错。
     %    这避免在批量测试中静默写入不可信的 num_wann。
     if has_manual_num_wann
@@ -145,9 +151,7 @@ function write_input_files(crystal, Eigvals, varargin)
                 auto_num_wann, nbnd);
         end
         n_wannier = double(auto_num_wann);
-        fprintf(['num_wann 自动设为 N_PAO：%d（空间 PAO=%d，', ...
-            '旋量倍数=%d）\n'], n_wannier, ...
-            pao_info.spatial_count, pao_info.spin_factor);
+        fprintf('num_wann 自动设为 N_PAO：%d\n', n_wannier);
     end
     %% === END OF AUTO num_wann DETERMINATION ===
     provenance.num_wann = n_wannier;
@@ -165,7 +169,7 @@ function write_input_files(crystal, Eigvals, varargin)
     %
     % compute_pao_projectability 从 MATLAB 路径中定位 ppdata，通过
     % kssolvpptype 锁定子库，再按 crystal.funct 选择 UPF/PP_CHI.*
-    % 构造 PAO，并从 ./tmp/UNK* 读取 Bloch 波函数。PAO 在每个 k 点通过
+    % 构造 PAO，并从二进制缓存或 UNK 文本读取 Bloch 波函数。PAO 在每个 k 点通过
     % SVD 正交化后形成投影算符，因此得到的 p_nk 严格位于 [0,1]。
     %
     % isolated 模式使用恒等过滤，不计算 mu/sigma。其余模式若已手动指定
@@ -525,7 +529,7 @@ function nbnd = infer_band_count(values, nk)
         {'scalar', 'real', 'finite', 'integer', 'positive'});
 end
 
-function [n_wannier, focc, mu, sigma, has_manual_mu_sigma] = ...
+function [n_wannier, focc, mu, sigma, has_manual_mu_sigma, pp_files] = ...
         parse_write_input_args(args)
 %PARSE_WRITE_INPUT_ARGS Parse optional n_wannier/focc/mu/sigma inputs.
     n_wannier = [];
@@ -533,6 +537,7 @@ function [n_wannier, focc, mu, sigma, has_manual_mu_sigma] = ...
     mu = 0.0;
     sigma = 0.1;
     has_manual_mu_sigma = false;
+    pp_files = [];
 
     if isempty(args)
         return;
@@ -544,6 +549,7 @@ function [n_wannier, focc, mu, sigma, has_manual_mu_sigma] = ...
         focc = read_option_field(options, {'focc', 'entanglement'}, focc);
         mu = read_option_field(options, {'mu'}, mu);
         sigma = read_option_field(options, {'sigma'}, sigma);
+        pp_files = read_option_field(options, {'pp_files'}, pp_files);
         has_manual_mu_sigma = isfield(options, 'mu') && ...
             isfield(options, 'sigma');
         return;

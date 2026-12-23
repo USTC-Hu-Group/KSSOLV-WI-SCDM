@@ -6,7 +6,8 @@ function result = run_wannier90(varargin)
 %   scdm.in              -> [num_bands, nkpts, num_wann]
 %   scdm.eig             -> eigenvalues in Wannier90 .eig format
 %   scdm.amn             -> SCDM projection matrix in Wannier90 .amn format
-%   tmp/UNKxxxxx.*       -> periodic wave functions used to build .mmn
+%   tmp/UNK_cache/ or legacy UNK text -> wavefunctions used to build .mmn
+%   WannierPlot=true needs text. Set WI_WRITE_UNK=1 before write_UNK_files.
 %
 % Example:
 %   result = run_wannier90();
@@ -20,6 +21,9 @@ function result = run_wannier90(varargin)
 %   files, and then calls `wannier90.x seedname`.
 
 parser = inputParser;
+driver_timer=tic;
+timing=struct('input_preparation_seconds',NaN,'preprocess_seconds',NaN, ...
+    'mmn_seconds',NaN,'wannier90_seconds',NaN,'driver_seconds',NaN);
 parser.FunctionName = mfilename;
 addParameter(parser, 'WorkingDirectory', pwd, @(x) ischar(x) || isstring(x));
 addParameter(parser, 'SeedName', 'wannier90', @(x) ischar(x) || isstring(x));
@@ -40,6 +44,8 @@ addParameter(parser, 'ConvTol', [], ...
 addParameter(parser, 'ConvWindow', 3, ...
     @(x) isnumeric(x) && isscalar(x) && isreal(x) && isfinite(x) && x >= 1);
 addParameter(parser, 'UseWSDistance', true, @(x) islogical(x) || isnumeric(x));
+% Opt-in export only; does not change the localization objective/defaults.
+addParameter(parser, 'WriteUMatrices', false, @(x) isscalar(x) && (islogical(x) || isnumeric(x)));
 addParameter(parser, 'KmeshTol', 1e-8, ...
     @(x) isnumeric(x) && isscalar(x) && isreal(x) && isfinite(x) && x >= 0);
 addParameter(parser, 'ExtraWinLines', {}, @(x) iscell(x) || isstring(x) || ischar(x));
@@ -72,6 +78,9 @@ conv_window = round(double(parser.Results.ConvWindow));
 use_ws_distance = logical(parser.Results.UseWSDistance);
 kmesh_tol = double(parser.Results.KmeshTol);
 extra_win_lines = normalize_extra_win_lines(parser.Results.ExtraWinLines);
+if logical(parser.Results.WriteUMatrices)
+    extra_win_lines = [extra_win_lines(:); {'write_u_matrices = true'}];
+end
 wannier_plot = logical(parser.Results.WannierPlot);
 wannier_plot_supercell = round(double(parser.Results.WannierPlotSupercell));
 wannier_plot_spinor_mode = lower(strtrim(char(parser.Results.WannierPlotSpinorMode)));
@@ -154,6 +163,7 @@ mmn_info = [];
 preprocess_status = NaN;
 preprocess_command_output = '';
 preprocess_log_file = fullfile(out_dir, [seedname, '.w90_pp.log']);
+timing.input_preparation_seconds=toc(driver_timer);
 
 if generate_mmn
     if ~isfile(nnkp_file)
@@ -162,8 +172,10 @@ if generate_mmn
                 error('run_wannier90:MissingW90Command', ...
                     'W90Command is empty. Cannot run Wannier90 preprocessing to create .nnkp.');
             end
+            phase_timer=tic;
             [preprocess_status, preprocess_command_output] = run_w90_preprocess( ...
                 out_dir, w90_command, seedname, preprocess_log_file);
+            timing.preprocess_seconds=toc(phase_timer);
             if preprocess_status ~= 0
                 msg = sprintf(['Wannier90 preprocessing returned nonzero status %d. ', ...
                     'See log file:\n%s'], preprocess_status, preprocess_log_file);
@@ -181,11 +193,13 @@ if generate_mmn
     end
 
     if isfile(nnkp_file)
+        phase_timer=tic;
         [~, mmn_info] = write_w90_mmn(seedname, ...
             'SCDMInput', scdm_in_file, ...
             'NNKPFile', nnkp_file, ...
             'OutputFile', mmn_file, ...
             'NumBands', header.num_bands);
+        timing.mmn_seconds=toc(phase_timer);
     end
 end
 
@@ -208,6 +222,7 @@ result.dis_num_iter = dis_num_iter;
 result.conv_tol = conv_tol;
 result.conv_window = conv_window;
 result.use_ws_distance = use_ws_distance;
+result.write_u_matrices = logical(parser.Results.WriteUMatrices);
 result.kmesh_tol = kmesh_tol;
 result.wannier_plot = wannier_plot;
 result.wannier_plot_supercell = wannier_plot_supercell;
@@ -237,7 +252,8 @@ if do_run
         quote_command(w90_command), quote_shell(seedname), quote_shell([seedname, '.w90_driver.log']));
     result.command = command;
     fprintf('Running Wannier90 command: %s\n', command);
-    [status, cmdout] = system(command);
+    phase_timer=tic; [status, cmdout] = system(command);
+    timing.wannier90_seconds=toc(phase_timer);
     result.status = status;
     result.command_output = cmdout;
 
@@ -258,6 +274,8 @@ else
     fprintf('Run=false: Wannier90 input files were generated but not executed.\n');
 end
 
+timing.driver_seconds=toc(driver_timer);
+result.timing=timing; % Missing/skipped phases stay NaN, never invented zero.
 save(fullfile(out_dir, 'wannier90_checkpoint.mat'), 'result');
 end
 
@@ -267,7 +285,8 @@ files = dir(fullfile(source_dir, 'UNK*'));
 files = files(~[files.isdir]);
 if isempty(files)
     error('run_wannier90:MissingUNKForPlot', ...
-        'WannierPlot=true requires UNK files in %s.', source_dir);
+        ['WannierPlot=true requires UNK text files in %s. Set WI_WRITE_UNK=1 ', ...
+         'before NSCF or call write_UNK_files(BX, crystal, true) from the case directory.'], source_dir);
 end
 
 for index = 1:numel(files)

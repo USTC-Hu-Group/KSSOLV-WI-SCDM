@@ -1,5 +1,5 @@
 function [filename, info] = write_w90_mmn(seedname, varargin)
-%WRITE_W90_MMN Export a Wannier90 .mmn file from KSSOLV UNK files.
+%WRITE_W90_MMN Export a Wannier90 .mmn file from the binary cache or KSSOLV UNK text.
 %
 % [filename, info] = write_w90_mmn(seedname)
 % [filename, info] = write_w90_mmn(seedname, 'SCDMInput', 'scdm.in', ...)
@@ -230,23 +230,7 @@ end
 function [unk, dims] = read_w90_unk_spinor(kpoint_index, nband_expected, input_dir, ...
         unk_dir, normalize_unk)
 filename = find_unk_file(kpoint_index, input_dir, unk_dir);
-fid = fopen(filename, 'r');
-if fid < 0
-    error('write_w90_mmn:CannotOpenUNK', ...
-        'Cannot open UNK file: %s', filename);
-end
-cleanup = onCleanup(@() fclose(fid));
-
-nx = fscanf(fid, '%d', 1);
-ny = fscanf(fid, '%d', 1);
-nz = fscanf(fid, '%d', 1);
-fscanf(fid, '%d', 1);
-nband_file = fscanf(fid, '%d', 1);
-
-if isempty(nx) || isempty(ny) || isempty(nz) || isempty(nband_file)
-    error('write_w90_mmn:InvalidUNKHeader', ...
-        'Invalid UNK header in %s.', filename);
-end
+[nx, ny, nz, nband_file, raw_data] = wi_read_unk_data(filename, kpoint_index);
 if nband_expected > nband_file
     error('write_w90_mmn:TooFewUNKBands', ...
         'UNK file %s contains %d bands, but %d are required.', ...
@@ -254,7 +238,6 @@ if nband_expected > nband_file
 end
 
 n_grid = nx * ny * nz;
-raw_data = fscanf(fid, '%g');
 if numel(raw_data) == 4 * n_grid * nband_file
     psi_up = complex(raw_data(1:4:end), raw_data(2:4:end));
     psi_dw = complex(raw_data(3:4:end), raw_data(4:4:end));
@@ -290,8 +273,10 @@ end
 function filename = find_unk_file(kpoint_index, input_dir, unk_dir)
 base = sprintf('UNK%05d', kpoint_index);
 candidates = {
+    fullfile(unk_dir, 'UNK_cache', 'wavefunctions.bin')
     fullfile(unk_dir, [base '.NC'])
     fullfile(unk_dir, [base '.1'])
+    fullfile(input_dir, 'tmp', 'UNK_cache', 'wavefunctions.bin')
     fullfile(input_dir, 'tmp', [base '.NC'])
     fullfile(input_dir, 'tmp', [base '.1'])
     fullfile(input_dir, [base '.NC'])
