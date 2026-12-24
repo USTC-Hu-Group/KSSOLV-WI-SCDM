@@ -20,6 +20,7 @@ Manual filter `mu/sigma` and transform `epsilon/a` are absolute eV, matching `sc
 
 | File | Producer -> consumer | Contract |
 | --- | --- | --- |
+| `tmp/UNK_cache/wavefunctions.bin` | `write_UNK_files` → `wi_read_unk_data` | Default little-endian cache. Seven uint32 values give the WI01 marker, nx, ny, nz, nk, band count and spin components. Each k block stores double-precision real and imaginary parts. |
 | `tmp/UNK%05d.1` | `write_UNK_files` -> SCDM/PAO/MMN | Formatted text, header `nx ny nz ik nbnd`; cell-periodic scalar `u_nk`, pairs `Re Im`. |
 | `tmp/UNK%05d.NC` | Same | Same header; interleaved `Re_up Im_up Re_down Im_down`, grid rows grouped by band; full-spinor normalization. |
 | `scdm.in` | `write_input_files` -> SCDM/interpolators/export | First line `nbnd nk num_wann`; second line eigenvalue filename, filter and applicable parameters; next nk lines fractional k points. Trailing metadata includes `KGRID`, `CELL_BOHR` and atoms. Use the writer rather than hand-editing. |
@@ -33,7 +34,7 @@ Manual filter `mu/sigma` and transform `epsilon/a` are absolute eV, matching `sc
 | `scdm_provenance/` | `save_scdm_provenance` -> audit | JSON/MAT plus source and PP snapshots; runtime-only, may include upstream code and local paths. |
 | `err.txt` | `calculate_err` -> metric cache/summary | Append-only records: method, formula version, mode, `Nu/Tau`, band selection and dimensions. |
 
-UNK here means formatted text handled by this project. Do not substitute binary UNK without conversion. `scdm_m` checks the input directory and UNK locations with local readers; PAO construction expects case-local `tmp`. Material launchers change into their own case before writing files.
+Set `WI_WRITE_UNK=1` before NSCF for formatted text instead of the default WI cache. The internal binary format is specific to this implementation. Wannier90 orbital plots require the formatted files. `scdm_m` checks the input directory and UNK locations with local readers; PAO construction expects case-local `tmp`. Material launchers change into their own case before writing files.
 
 ## Material checkpoint chain
 

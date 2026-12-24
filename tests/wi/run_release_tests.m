@@ -27,6 +27,8 @@ else
 end
 test_compute_pao_projectability_ppvar_funct;
 passed{end+1}='test_compute_pao_projectability_ppvar_funct';
+test_material_inputs;
+passed{end+1}='test_material_inputs';
 summary=struct('matlab_version',version,'passed',{passed},'skipped',{skipped});
 save(fullfile(work,'test_summary.mat'),'summary');
 fprintf('\nRelease regressions passed: %d groups; skipped: %d.\n',numel(passed),numel(skipped));

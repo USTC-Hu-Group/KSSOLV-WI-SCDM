@@ -1,14 +1,8 @@
 {
-  "date": "2026-10-15",
-  "status": "passed documented integration checks; public rights clearance pending",
+  "version": "1.1.0",
+  "date": "2026-12-24",
+  "platform": "Windows",
   "environment": "9.14.0.2206163 (R2023a)",
-  "startup": {
-    "standard_entry": "KSSOLV_startup",
-    "standalone_setup_present": false,
-    "external_root_environment_cleared": true,
-    "resolved_custom_code_inside_branch": true,
-    "fixtures_on_startup_path": false
-  },
   "analytic": {
     "kind": "synthetic software demonstration",
     "matlab_version": "9.14.0.2206163 (R2023a)",
@@ -39,127 +33,66 @@
       "audit_wi_scdm_f_inverse",
       "test_write_w90_mmn_from_unk (3 tests)",
       "test_scdm_fit_policy",
-      "test_compute_pao_projectability_ppvar_funct"
+      "test_compute_pao_projectability_ppvar_funct",
+      "test_material_inputs"
     ],
     "skipped": []
   },
-  "material_preflights": [
-    {
-      "mode": "si",
-      "matlab": "9.14.0.2206163 (R2023a)",
-      "startup": "passed",
-      "external_dependency_root_required": false,
-      "scf_kpoints": 216,
+  "materials": {
+    "si": {
+      "input_check": "passed",
+      "scf_grid": [
+        6,
+        6,
+        6
+      ],
+      "bands_scf": 12,
+      "bands_nscf": 12,
+      "ecut_ha": 30,
       "pao_count": 8,
-      "scf_executed": false,
-      "nscf_executed": false,
-      "status": "passed"
+      "scf_iteration_limit": 1,
+      "first_iteration_finite": true,
+      "convergence_tested": false
     },
-    {
-      "mode": "soc",
-      "matlab": "9.14.0.2206163 (R2023a)",
-      "startup": "passed",
-      "external_dependency_root_required": false,
-      "scf_kpoints": 64,
-      "pao_count": 72,
-      "scf_executed": false,
-      "nscf_executed": false,
-      "status": "passed"
+    "aumn": {
+      "input_check": "passed",
+      "scf_grid": [
+        4,
+        4,
+        4
+      ],
+      "bands_scf": 42,
+      "bands_nscf": 90,
+      "ecut_ha": 40,
+      "pao_count": 40,
+      "scf_iteration_limit": 1,
+      "first_iteration_finite": true,
+      "convergence_tested": false
     }
-  ],
-  "checkcode": {
-    "files": 58,
-    "parse_errors": 0,
-    "nonfatal_messages": [
-      {
-        "file": "src/WI/compare_scdm_bands.m",
-        "line": 197,
-        "id": "STCI"
-      },
-      {
-        "file": "src/WI/run_wannier90.m",
-        "line": 347,
-        "id": "NASGU"
-      },
-      {
-        "file": "tests/wi/test_scdm_fit_policy.m",
-        "line": 10,
-        "id": "GVMIS"
-      },
-      {
-        "file": "tests/wi/test_scdm_fit_policy.m",
-        "line": 68,
-        "id": "NASGU"
-      },
-      {
-        "file": "tests/wi/test_scdm_shifted_kgrid.m",
-        "line": 42,
-        "id": "NASGU"
-      },
-      {
-        "file": "tests/wi/test_scdm_shifted_kgrid.m",
-        "line": 48,
-        "id": "NASGU"
-      },
-      {
-        "file": "tests/wi/test_scdm_shifted_kgrid.m",
-        "line": 51,
-        "id": "USENS"
-      },
-      {
-        "file": "tests/wi/test_scdm_shifted_kgrid.m",
-        "line": 91,
-        "id": "MSNU"
-      },
-      {
-        "file": "tests/wi/fixtures/fit_policy_pao/compute_pao_projectability.m",
-        "line": 3,
-        "id": "GVMIS"
-      },
-      {
-        "file": "tests/wi/fixtures/fit_policy_solver/lsqcurvefit.m",
-        "line": 3,
-        "id": "GVMIS"
-      },
-      {
-        "file": "run_wi_example.m",
-        "line": 20,
-        "id": "FVAL"
-      },
-      {
-        "file": "KSSOLV_startup.m",
-        "line": 29,
-        "id": "NASGU"
-      },
-      {
-        "file": "util/outpwscf.m",
-        "line": 17,
-        "id": "AGROW"
-      },
-      {
-        "file": "util/outpwscf.m",
-        "line": 18,
-        "id": "NOSEMI"
-      },
-      {
-        "file": "util/outpwscf.m",
-        "line": 63,
-        "id": "NOSEMI"
-      },
-      {
-        "file": "util/outpwscf.m",
-        "line": 73,
-        "id": "NOSEMI"
-      },
-      {
-        "file": "util/outpwscf.m",
-        "line": 81,
-        "id": "NOSEMI"
-      }
-    ]
   },
+  "plot_input_validation": "passed",
   "static_dependency_closure": {
+    "method": "matlab.codetools.requiredFilesAndProducts on material and synthetic examples and root launchers",
     "files": [
+      "KSSOLV_startup.m",
+      "example/wi/analytic/run_analytic_demo.m",
+      "example/wi/si_scalar/export_si_results.m",
+      "example/wi/si_scalar/run_nscf.m",
+      "example/wi/si_scalar/run_scdm.m",
+      "example/wi/si_scalar/run_scf.m",
+      "example/wi/si_scalar/run_si_pipeline.m",
+      "example/wi/si_scalar/run_wlmf.m",
+      "example/wi/si_scalar/si_band_path.m",
+      "example/wi/si_scalar/si_case_setup.m",
+      "example/wi/soc_aumn/run_nscf.m",
+      "example/wi/soc_aumn/run_scdm.m",
+      "example/wi/soc_aumn/run_scf.m",
+      "example/wi/soc_aumn/run_soc_pipeline.m",
+      "example/wi/soc_aumn/run_wlmf.m",
+      "run_wi_example.m",
+      "run_wi_tests.m",
+      "src/BasisClass/@Atom/Atom.m",
+      "src/BasisClass/@Atom/get.m",
       "src/BasisClass/@BlochHam/BlochHam.m",
       "src/BasisClass/@BlochHam/ncols.m",
       "src/BasisClass/@BlochHam/subsref.m",
@@ -168,6 +101,9 @@
       "src/BasisClass/@BlochWavefun/ncols.m",
       "src/BasisClass/@BlochWavefun/subsasgn.m",
       "src/BasisClass/@BlochWavefun/subsref.m",
+      "src/BasisClass/@Crystal/Crystal.m",
+      "src/BasisClass/@Crystal/finalize.m",
+      "src/BasisClass/@Crystal/set.m",
       "src/BasisClass/@Ggrid/Ggrid.m",
       "src/BasisClass/@Ggrid/display.m",
       "src/BasisClass/@Ggrid/get.m",
@@ -178,6 +114,17 @@
       "src/BasisClass/@Ham/mtimes.m",
       "src/BasisClass/@Ham/solve.m",
       "src/BasisClass/@Ham/updateV.m",
+      "src/BasisClass/@KSFFT/KSFFT.m",
+      "src/BasisClass/@KSFFT/ctranspose.m",
+      "src/BasisClass/@KSFFT/display.m",
+      "src/BasisClass/@KSFFT/get.m",
+      "src/BasisClass/@KSFFT/mtimes.m",
+      "src/BasisClass/@KSFFT/set.m",
+      "src/BasisClass/@KSFFT/size.m",
+      "src/BasisClass/@Molecule/Molecule.m",
+      "src/BasisClass/@Molecule/finalize.m",
+      "src/BasisClass/@Molecule/get.m",
+      "src/BasisClass/@Molecule/set.m",
       "src/BasisClass/@Wavefun/Wavefun.m",
       "src/BasisClass/@Wavefun/abs.m",
       "src/BasisClass/@Wavefun/bsxfun.m",
@@ -202,6 +149,15 @@
       "src/BasisClass/@Wavefun/svd.m",
       "src/BasisClass/@Wavefun/times.m",
       "src/BasisClass/@Wavefun/uminus.m",
+      "src/Force/getFewald.m",
+      "src/Force/getFloc.m",
+      "src/Force/getFnl.m",
+      "src/Force/getFscc.m",
+      "src/Force/getFtot.m",
+      "src/ISDF/isdf.m",
+      "src/ISDF/isdf_kernel.m",
+      "src/ISDF/k_means.m",
+      "src/ISDF/prod_states.m",
       "src/KSeigs/chebyfilt_cpu.m",
       "src/KSeigs/chebyfilt_gpu.m",
       "src/KSeigs/davidson2_cpu.m",
@@ -229,13 +185,42 @@
       "src/Pseudo/getvnlsize.m",
       "src/Pseudo/vloc2g.m",
       "src/Pseudo/vnl2g.m",
+      "src/SCF_DCM/ACE/ACE.m",
+      "src/SCF_DCM/ACE/ACEISDF.m",
+      "src/SCF_DCM/ACE/ACEISDF_k.m",
+      "src/SCF_DCM/ACE/ACEISDF_k_nlc.m",
+      "src/SCF_DCM/ACE/ACE_k.m",
+      "src/SCF_DCM/ACE/Finterpolation.m",
+      "src/SCF_DCM/ACE/GACE.m",
+      "src/SCF_DCM/ACE/Poisson_solver.m",
       "src/SCF_DCM/ACE/kgrid.m",
+      "src/SCF_DCM/ACE/splitX_to_updw.m",
+      "src/SCF_DCM/Energy/getEalphat.m",
+      "src/SCF_DCM/Energy/getEcor.m",
+      "src/SCF_DCM/Energy/getEcoul.m",
+      "src/SCF_DCM/Energy/getEewald.m",
+      "src/SCF_DCM/Energy/getEntropy.m",
+      "src/SCF_DCM/Energy/getExc.m",
+      "src/SCF_DCM/Energy/getExx.m",
       "src/SCF_DCM/Energy/getExxgkk.m",
       "src/SCF_DCM/Iteraux/corrcharge.m",
       "src/SCF_DCM/Iteraux/genX0.m",
       "src/SCF_DCM/Iteraux/genprec.m",
+      "src/SCF_DCM/Iteraux/getcharge.m",
       "src/SCF_DCM/Iteraux/getgradrho.m",
+      "src/SCF_DCM/Iteraux/getocc.m",
+      "src/SCF_DCM/Iteraux/reportconverge.m",
+      "src/SCF_DCM/Iteraux/wgauss.m",
       "src/SCF_DCM/Iterinit/iterinit.m",
+      "src/SCF_DCM/Mixing/andersonmix.m",
+      "src/SCF_DCM/Mixing/broydenmix.m",
+      "src/SCF_DCM/Mixing/broydenmix1.m",
+      "src/SCF_DCM/Mixing/johnsonmix.m",
+      "src/SCF_DCM/Mixing/kerkmix.m",
+      "src/SCF_DCM/Mixing/potmixing.m",
+      "src/SCF_DCM/Mixing/pulaymix.m",
+      "src/SCF_DCM/Mixing/simplemix.m",
+      "src/SCF_DCM/Potential/Vexx.m",
       "src/SCF_DCM/Potential/Vxc/VCorrelation/VCorrelation_pw.m",
       "src/SCF_DCM/Potential/Vxc/VCorrelation/VCorrelation_pz.m",
       "src/SCF_DCM/Potential/Vxc/VExchange/VExchange_sla.m",
@@ -246,17 +231,25 @@
       "src/SCF_DCM/Potential/Vxc/VxcPBE.m",
       "src/SCF_DCM/Potential/Vxc/VxcPZ.m",
       "src/SCF_DCM/Potential/Vxc/getVxc.m",
+      "src/SCF_DCM/Potential/getVexx.m",
       "src/SCF_DCM/Potential/getVhart.m",
       "src/SCF_DCM/Potential/getVhxc.m",
       "src/SCF_DCM/Potential/getVtot.m",
       "src/SCF_DCM/Spin/iterinit/genX0_random.m",
       "src/SCF_DCM/Spin/iterinit/randy.m",
       "src/SCF_DCM/Spin/iterinit/rotate_wfc.m",
+      "src/SCF_DCM/Spin/plugin/broydenmix_modify.m",
+      "src/SCF_DCM/Spin/plugin/calmag.m",
+      "src/SCF_DCM/Spin/plugin/compute_ux.m",
       "src/SCF_DCM/Spin/plugin/diag/addnlc.m",
       "src/SCF_DCM/Spin/plugin/diag/davidson_qe.m",
       "src/SCF_DCM/Spin/plugin/diag/diag_david.m",
       "src/SCF_DCM/Spin/plugin/diag/diag_h.m",
       "src/SCF_DCM/Spin/plugin/diag/subtimes.m",
+      "src/SCF_DCM/Spin/plugin/is_parallel.m",
+      "src/SCF_DCM/Spin/plugin/rho_ddot.m",
+      "src/SCF_DCM/Spin/plugin/rho_mix.m",
+      "src/SCF_DCM/Spin/plugin/rhoerr_qe.m",
       "src/SCF_DCM/Spin/plugin/set_nelup_neldw.m",
       "src/SCF_DCM/Spin/plugin/sph_ind.m",
       "src/SCF_DCM/Spin/plugin/spinor.m",
@@ -278,10 +271,15 @@
       "src/SCF_DCM/Spin/potentialcal/graddot.m",
       "src/SCF_DCM/Spin/potentialcal/rho_compute.m",
       "src/SCF_DCM/nscf4c.m",
+      "src/SCF_DCM/scf.m",
+      "src/SCF_DCM/setksopt.m",
+      "src/SCF_DCM/switchver.m",
       "src/Util/Constants/e2Def.m",
       "src/Util/Constants/meDef.m",
       "src/Util/SpecialFunctions/bessel.m",
       "src/Util/SpecialFunctions/ylmr.m",
+      "src/Util/Tools/atom/GlobalPeriodicTable.m",
+      "src/Util/Tools/atom/atominfo.m",
       "src/Util/Tools/atom/num2sym.m",
       "src/Util/Tools/atom/sym2num.m",
       "src/Util/Tools/dirregexp.m",
@@ -293,74 +291,40 @@
       "src/WI/calculate_band_error.m",
       "src/WI/calculate_err.m",
       "src/WI/calculate_scdm_spread.m",
-      "src/WI/collect_eta_summary.m",
       "src/WI/compare_scdm_bands.m",
       "src/WI/compare_w90_bands.m",
       "src/WI/compute_pao_projectability.m",
       "src/WI/compute_scdm_only_bands.m",
       "src/WI/enable_soc_blochham_compat.m",
       "src/WI/has_vitale_band_error.m",
-      "src/WI/plot_scdm_locality.m",
+      "src/WI/pao_spinor_harmonics.m",
       "src/WI/read_scdm_uniform_kgrid.m",
-      "src/WI/run_eta_only.m",
       "src/WI/run_wannier90.m",
       "src/WI/save_scdm_provenance.m",
       "src/WI/scdm_m.m",
       "src/WI/validate_soc_kssolv_runtime.m",
       "src/WI/validate_vitale_error_runtime.m",
+      "src/WI/wi_fourier_interpolate.m",
+      "src/WI/wi_read_unk_data.m",
       "src/WI/wi_scdm_f_inverse.m",
       "src/WI/wi_scdm_f_params.m",
       "src/WI/wi_scdm_f_transform.m",
+      "src/WI/wi_verify_inverse_result.m",
       "src/WI/write_UNK_files.m",
       "src/WI/write_input_files.m",
-      "src/WI/write_w90_eig.m",
       "src/WI/write_w90_mmn.m",
       "src/WI/write_w90_win.m",
       "src/WI/write_wannier_cubes.m",
       "util/kssolvpptype.m",
       "util/kssolvroot.m"
-    ],
-    "count": 159,
-    "outside_branch_and_matlab": [],
-    "products": [
-      "MATLAB",
-      "Optimization Toolbox",
-      "Parallel Computing Toolbox"
-    ],
-    "gpu_toolbox_conditional": true
-  },
-  "original_preservation": {
-    "files_checked": 753,
-    "changed_files": [],
-    "wi_numerical_files_byte_identical": 27
+    ]
   },
   "not_executed": [
-    "Full material SCF/NSCF and PAO projectability matrices/fitting",
-    "External Wannier90 preprocessing/MLWF",
-    "Entire inherited KSSOLV test collection",
-    "Screened-exchange MEX rebuild or cross-platform validation"
-  ],
-  "release_gates": [
-    "Resolve WI GPL/BSD provenance and applicable license versions/notices",
-    "Review bundled GPL components and screened-exchange binary/source distribution obligations",
-    "Establish PP data redistribution provenance",
-    "Identify upstream public commit where possible; packaged snapshot is fingerprinted",
-    "Complete production material and external Wannier90 validation before paper-reproduction claims"
-  ],
-  "optional_unbuilt_kernels": [
-    {
-      "function": "pbexsrF",
-      "source": "src/SCF_DCM/Potential/Vxc/VGCExchange/pbexsrF.F90",
-      "scope": "Optional upstream screened-exchange path; binary excluded for embedded author path; local rebuild required and untested."
-    }
-  ],
-  "source_package_check": {
-    "status": "PASS",
-    "files": 749,
-    "copied_files_checked": 739,
-    "wi_core_files": 27,
-    "errors": [],
-    "publication_rights_cleared": false,
-    "note": "Structural PASS does not settle source licenses, PP redistribution or complete material/MLWF validation."
-  }
+    "full SCF convergence",
+    "NSCF",
+    "full material PAO fitting",
+    "external Wannier90",
+    "screened exchange",
+    "GPU"
+  ]
 }

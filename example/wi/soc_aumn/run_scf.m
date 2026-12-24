@@ -75,7 +75,9 @@ metadata.nscf_autokpts = nscf_autokpts;
 metadata.autokpts = nscf_autokpts;
 metadata.nbnd_scf = nbnd_scf;
 metadata.nbnd_nscf = nbnd_nscf;
-metadata.estimated_num_wann_from_pao = 72;
+% Sum 2*j+1 over PP_RELWFC channels: Mn 20 + Au 20 (spinors included).
+case_spec = jsondecode(fileread(fullfile(fileparts(mfilename('fullpath')), 'case_metadata.json')));
+metadata.estimated_num_wann_from_pao = case_spec.estimated_num_wann_from_pao;
 metadata.focc = 'erfc';
 metadata.band_error_mode = 'entangled';
 metadata.band_error_metric_definition = 'vitale2020-v1';
@@ -98,7 +100,10 @@ metadata.plot_locality = false;
 [~, pao_info] = compute_pao_projectability(cry, nbnd_nscf, cry.nkpts, true);
 assert(pao_info.spin_factor == 2, 'Expected two PAO spin components.');
 assert(pao_info.total_count == metadata.estimated_num_wann_from_pao, ...
-    'Runtime PAO count differs from the generation manifest.');
+    'Expected %d coupled spinor PAOs for AuMn, found %d.', ...
+    metadata.estimated_num_wann_from_pao, pao_info.total_count);
+fprintf('AuMn coupled spinor PAOs: %d (expected %d).\n', ...
+    pao_info.total_count, metadata.estimated_num_wann_from_pao);
 assert(nbnd_nscf >= pao_info.total_count, 'NSCF nbnd must cover automatic num_wann.');
 metadata.pao_preflight = pao_info;
 if parser.Results.PrepareOnly

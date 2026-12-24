@@ -1,4 +1,12 @@
-# Changes relative to supplied component copies
+# Source history
+
+## Version 1.1.0
+
+All 53 WI files match the [December implementation](https://github.com/USTC-Hu-Group/KSSOLV-WI-SCDM/tree/482b0a053118077ea535afe6874d23208669858b/src/WI). The [release notes](../../CHANGELOG.md) describe the example, test and documentation changes. The restored files match the SHA-256 values recorded in the earlier combined manifest. The release preserves the original byte representation of the MATLAB and pseudopotential files.
+
+## Historical integration notes · October 2026
+
+The counts, file selections and line spans below refer only to the original integration.
 
 All 27 numerical files under `src/WI` are byte-identical to the WI source release. Solver algorithms, class constructors, pseudopotential contents, numerical settings and existing test assertions were not rewritten. Root-discovery/path/diagnostic/document changes are listed below. UTF-8/LF normalization accompanies edited text copies.
 

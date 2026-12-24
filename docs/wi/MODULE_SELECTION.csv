@@ -1,36 +1,54 @@
-original_file,decision,reason,branch_destination
-src/calculate_band_error.m,retained,Core eta/eta_max formulas and independent Fermi-Dirac weighting.,src/WI/calculate_band_error.m
-src/calculate_err.m,retained,"Hartree/reference conversion, explicit band selection and versioned metric recording.",src/WI/calculate_err.m
-src/calculate_scdm_spread.m,retained,Numerical orbital centers and real-space spread estimates.,src/WI/calculate_scdm_spread.m
-src/collect_eta_summary.m,retained,Comparable current-metric summaries for the three-method protocol.,src/WI/collect_eta_summary.m
-src/compare_scdm_bands.m,retained,Path construction and caller used by both material direct-interpolation stages.,src/WI/compare_scdm_bands.m
-src/compare_w90_bands.m,retained,HR interpolation and common-DFT-reference comparison; includes local HR/WS readers.,src/WI/compare_w90_bands.m
-src/compute_pao_projectability.m,retained,"Automatic target dimension and UPF PAO projectabilities, including SOC.",src/WI/compute_pao_projectability.m
-src/compute_scdm_only_bands.m,retained,Both direct projected-Hamiltonian interpolation methods.,src/WI/compute_scdm_only_bands.m
-src/enable_soc_blochham_compat.m,retained,Required pre-class-load compatibility adapter for inspected SOC branch.,src/WI/enable_soc_blochham_compat.m
-src/has_vitale_band_error.m,retained,Current-metric completion checks invoked by example stages and metric recovery.,src/WI/has_vitale_band_error.m
-src/plot_cube_isosurfaces.m,excluded,Rendering-only Cube figure tool; no retained runtime caller.,
-src/plot_cube_isosurfaces_shared_ratio.m,excluded,Figure rendering variant; no retained runtime caller.,
-src/plot_scdm_locality.m,retained,"Computes Hamiltonian-block decay; scientific diagnostic, beyond figure styling.",src/WI/plot_scdm_locality.m
-src/read_qe.m,excluded,Inactive importer also present in external KSSOLV; forces nspin=4 and returns info.ev. Not used by retained workflows; upstream provenance/compatibility unresolved.,
-src/read_scdm_uniform_kgrid.m,retained,Complete uniform/shifted mesh validation and coordinate/index mapping.,src/WI/read_scdm_uniform_kgrid.m
-src/readUNK.m,excluded,Legacy scalar-only reader superseded by the local scalar/spinor readers.,
-src/run_eta_only.m,retained,Existing-checkpoint metric recovery; can dispatch external NSCF if reference absent.,src/WI/run_eta_only.m
-src/run_wannier90.m,retained,"Project-owned preprocessing, overlap generation and external MLWF interface.",src/WI/run_wannier90.m
-src/save_scdm_provenance.m,retained,"Required runtime parameter/source/PP audit records, including failure paths.",src/WI/save_scdm_provenance.m
-src/scdm_m.m,retained,"Active scalar/spinor weighted QRCP, multi-k projection, SVD and orbital construction.",src/WI/scdm_m.m
-src/scdm_orbital_construction.m,excluded,Earlier independent orbital API; current workflows reconstruct through scdm_m.,
-src/validate_soc_kssolv_runtime.m,retained,SOC capability and pseudopotential/runtime checks invoked by SOC stages.,src/WI/validate_soc_kssolv_runtime.m
-src/validate_vitale_error_runtime.m,retained,which-based path guards and analytic metric self-check invoked by launchers.,src/WI/validate_vitale_error_runtime.m
-src/visualize_orbitals.m,excluded,Interactive visualizer; no retained runtime caller.,
-src/visualize_wannier.m,excluded,Interactive visualizer; no retained runtime caller.,
-src/wi_scdm_f_inverse.m,retained,Step-limited Newton inverse called by transformed interpolation.,src/WI/wi_scdm_f_inverse.m
-src/wi_scdm_f_params.m,retained,Default/explicit transformation parameter selection.,src/WI/wi_scdm_f_params.m
-src/wi_scdm_f_transform.m,retained,Energy transform used before projection and inside its inverse.,src/WI/wi_scdm_f_transform.m
-src/write_amn.m,excluded,Older standalone serializer; scdm_m uses its internal spinor-aware writer.,
-src/write_input_files.m,retained,Primary SCDM input/eigenvalue writer and automatic/manual parameter policy.,src/WI/write_input_files.m
-src/write_UNK_files.m,retained,KSSOLV plane-wave to scalar/spinor cell-periodic text export.,src/WI/write_UNK_files.m
-src/write_w90_eig.m,retained,Public eigenvalue conversion/export utility for independent interface use.,src/WI/write_w90_eig.m
-src/write_w90_mmn.m,retained,Required nearest-neighbour overlaps with reciprocal shifts and spinors.,src/WI/write_w90_mmn.m
-src/write_w90_win.m,retained,Required grid/structure/optimization input writer.,src/WI/write_w90_win.m
-src/write_wannier_cubes.m,retained,Called by scdm_m; supplies orbital/spread diagnostics.,src/WI/write_wannier_cubes.m
+file,purpose,sha256
+src/WI/calculate_band_error.m,Core eta/eta_max formulas and independent Fermi-Dirac weighting.,d8fab6faec89231776fb9196c646928e692eeff31deffd190634dc3c7d363b3d
+src/WI/calculate_err.m,"Hartree/reference conversion, explicit band selection and versioned metric recording.",7060c55b45acc324ab645c0ef7ceca1dd1aa007d580919fa18d922ca59a47070
+src/WI/calculate_scdm_spread.m,Numerical orbital centers and real-space spread estimates.,324ea4921e1a8bb6686caaa395f275e79fbb8ca5a8ddaadbdc0063e258935245
+src/WI/collect_eta_summary.m,Comparable current-metric summaries for the three-method protocol.,8a92236f469a6269980e47b3f5161f358e79e487264c8c5389b896f691d3ca3a
+src/WI/compare_scdm_bands.m,Path construction and caller used by both material direct-interpolation stages.,833bde2495cbb4079f952c00f1f989e1c878d1ed82568fb6753cb17b548491dd
+src/WI/compare_w90_bands.m,"HR interpolation and common-DFT-reference comparison, includes local HR/WS readers.",1bf811d11cf307392271d19b01f8c06602a23586bc1175bb2354e42350366c10
+src/WI/compute_pao_projectability.m,"Automatic target dimension and UPF PAO projectabilities, including SOC.",e29c4aa820980a3160241699a3779b654b0812fbb90c22945ef4abd97833b399
+src/WI/compute_scdm_only_bands.m,Both direct projected-Hamiltonian interpolation methods.,e414e2aa6624557b14f7569346b92cd7d88ffa14da9dec4726ac50bd1c6756f3
+src/WI/enable_soc_blochham_compat.m,Required pre-class-load compatibility adapter for inspected SOC branch.,a444d11a2a71f39ceb4cb36af86c9434edfaafbcf18c6aa264cf1af6a8dd1093
+src/WI/has_vitale_band_error.m,Current-metric completion checks invoked by example stages and metric recovery.,f43395db007f418df98d1b8fd39c1dba787152c5805e58a49326680e09bb7422
+src/WI/pao_spinor_harmonics.m,Couple one FR channel in the KSSOLV spin convention.,1b561d609635719d0692cbad38e75b5b6c8210f87dc81dc8aa2a1af5935a26c3
+src/WI/plot_cube_isosurfaces.m,Draw orbital isosurfaces.,6a5a6f69b43ab153906396b6d7225ed2198f3668c9df4077ce33c4cd4f45083c
+src/WI/plot_cube_isosurfaces_shared_ratio.m,Draw orbital isosurfaces with a common ratio.,3ff8713829243bf5eb06924f305d3ddc606fc4835ddf9a60e58cf0aa5c0f84c7
+src/WI/plot_scdm_locality.m,"Computes Hamiltonian-block decay, scientific diagnostic, beyond figure styling.",8e249c442b3142ca2f6d7ba0623636fe320cda6b277027284b0e4eae5227cc37
+src/WI/read_qe.m,Read Quantum ESPRESSO reference data.,bab08d0af96ab7a4178d32848d5e38933d8c0f2d6061481f0fe1eadcf6b044d0
+src/WI/read_scdm_uniform_kgrid.m,Complete uniform/shifted mesh validation and coordinate/index mapping.,991d1ea4c63a4590dee5920f835d2201f6beda46a7e2651abd301b9da5a241e5
+src/WI/read_w90_eigenvalues.m,"Strict indexed reader, rejects duplicates and missing rows.",e2c2714a56ac414771cc79df80a56b60822e700fbc2ecdc29e3ce3097e665646
+src/WI/read_w90_final_gauge.m,"Recover final Bloch-to-MLWF gauge, never from AMN.",7f2341067516fbf8833724ba5bcb1189e1eea1ff84181429eb2c6289de709c88
+src/WI/read_w90_run_metadata.m,"Report unknown values as NaN, never infer convergence.",64e7b283609e13f1c1f42da973c8742cf493312c5657d417db19f92316d08a28
+src/WI/readUNK.m,Read the wavefunction cache or formatted UNK input.,922b2abbf9436f3565cec3a390accc96b591c15b27e24c4a49b66ec894d9340b
+src/WI/run_eta_only.m,"Existing-checkpoint metric recovery, can dispatch external NSCF if reference absent.",cb31ca6562ac440b528b67040e1e59f2b482a02f42bd6af7a3c8e51a0dcbed10
+src/WI/run_four_method_benchmark.m,Four matched FFT methods + separate legacy HR result.,7078dfeb206583088d4dc1515fbf73c444a28e16868e6f235ea56d961932f906
+src/WI/run_w90_scdm_reference.m,Evaluate the SCDM seed with zero Wannier90 iterations.,6bf848dacdbc9803e5799e9f04110fd401fbcae025dd347e7e324f173c5ebea8
+src/WI/run_wannier90.m,"Project-owned preprocessing, overlap generation and external MLWF interface.",c88d187fc41c0638c171344d3e8a3e4f3e2a333e1b7925313d1a08c7973c6077
+src/WI/run_wi_mlwf_f.m,"Final MLWF gauge + existing f/FFT/inverse, with paired control.",d549cb0617f00b9f6ff64b1e698acc73fc69f83acb6d0f1cacf1fee846c1e499
+src/WI/save_scdm_provenance.m,"Required runtime parameter/source/PP audit records, including failure paths.",3191f954c37c85a45b5875386023ec923dc6607f346c7082ce8dfdd22be6bc89
+src/WI/scdm_m.m,"Active scalar/spinor weighted QRCP, multi-k projection, SVD and orbital construction.",4b3726f9ee0f9d27c43ae990eabfed0d2a4eac187f49f1b4c54661f02c54b375
+src/WI/scdm_orbital_construction.m,SCDM_ORBITAL_CONSTRUCTION - 构建SCDM Wannier轨道,1954ebd37d8931608bcf372e09cc929399ea263f26fca0554891edf9563bce3a
+src/WI/validate_soc_kssolv_runtime.m,SOC capability and pseudopotential/runtime checks invoked by SOC stages.,b03ae347cdd9509f756aadd0f8deba07f891bd2b4fd1d8e0123b7dd93ca88316
+src/WI/validate_vitale_error_runtime.m,which-based path guards and analytic metric self-check invoked by launchers.,10337d8ac9fed8b48b4ff68e9338b59cab4ec809fd728f662a246321940df542
+src/WI/visualize_orbitals.m,Display orbital fields.,451f9741ad941f508d14f907b1c7af22584f6c2a509a34f1423ad62c64fe269d
+src/WI/visualize_wannier.m,Display Wannier functions.,83ac6c8062b5c393a7652cc58dc8740c09829579fe63bb13fe7e1658d1754b61
+src/WI/wi_build_k_path.m,Build the k path for matched band comparisons.,5bf08fcecfb577200797cb7e5b5f96a2110f545cebbb752cf6fa9fbaf8f86d23
+src/WI/wi_file_sha256.m,"Streaming input provenance, including large MMN if requested.",c1fbe29c4846b5ade5fd1e1d500ac4a74fc0a088385bb46784e3f91c6e07bc4f
+src/WI/wi_fourier_interpolate.m,Shared legacy centered FFT/Nyquist interpolation.,276385fe8d06efdf95f0bf198b0f9f88d45d6bb7b1cd791f2c3397d8a79a4018
+src/WI/wi_gauge_bands.m,"Project ORIGINAL diagonal energies, then use shared FFT.",798f70f4ac0ccc89862fdc1d7192a54a6e85e31e3d00391e37c81d9a90af1652
+src/WI/wi_hamiltonian_decay.m,Expand Nyquist halves as used by the shared interpolant.,2eccd5b130c8e8da71298d181a5dadd27e952031042cb247e80f8c8e94e2db21
+src/WI/wi_mlwf_transform_params.m,Resolve shared f parameters with explicit provenance.,7c51c3c4658d87f10b26556c68afdb37963781857757de1ec2474e76a01dba60
+src/WI/wi_read_unk_data.m,"Read one periodic wavefunction block, without normalizing.",bb5657fb9149a2adc4703bd9953091edd01840638e170497a3800fae36f5b701
+src/WI/wi_scdm_f_inverse.m,Step-limited Newton inverse called by transformed interpolation.,514f2c4810e7cf102b836693c2715def7da113b87134c27e18fca722b67a72f6
+src/WI/wi_scdm_f_params.m,Default/explicit transformation parameter selection.,1f0d0c5ef4e523febf2b646dbdc30031d68126f303e6f4e9d611445689e44fbb
+src/WI/wi_scdm_f_transform.m,Energy transform used before projection and inside its inverse.,e93bd08b1241138734c621a2e7eb63e475492b2fd90b8b91583f7445e03c0bea
+src/WI/wi_validate_no_transform_limit.m,Test reconstruction at the actual FFT nodes.,b3079174b5cdd3d753297ec8c8598352ba6cf3e716634ee7e02c5e376690e7f7
+src/WI/wi_validate_w90_hr.m,Audit W90 3.x text HR against the final-gauge FFT.,3f0e8d75a728edd36354e5a572a6386302e344b270fc86663e007a89d148cdfe
+src/WI/wi_verify_inverse_result.m,Verify unchanged inverse results at floating precision.,06de307ab63293142c51ddf78aca820f0f80af5159debd1e63af97ef6fffebb6
+src/WI/wi_w90_hr_bands.m,Existing project's HR degeneracy-only interpolation.,fbc0a1d4af38dc9d091c517ec610091de16c7b152a87a91c130f76da87e8a85a
+src/WI/write_amn.m,Write an AMN projection file.,506a7cbac38f79f7ee2efa1a33258ab021e928326c053031bb23eb14f21771ff
+src/WI/write_input_files.m,Primary SCDM input/eigenvalue writer and automatic/manual parameter policy.,f0db9bba0f4692afc30518500646f878cc38b3dbe94a84906711bd2a4c012077
+src/WI/write_UNK_files.m,Export periodic scalar or spinor wavefunctions in binary or formatted text.,cf81929891772fe27a616b70c40d6e5d53f1c3b84aa30607d441ff0209c0855a
+src/WI/write_w90_eig.m,Public eigenvalue conversion/export utility for independent interface use.,88c6bd9372cee810b98926595b6951c075518121592bf44b49c7776b1e808cd2
+src/WI/write_w90_mmn.m,Required nearest-neighbour overlaps with reciprocal shifts and spinors.,7f381ffb993e0627cd25d4750791dca7f3557b454d8eb767f5fa6c386f8218b6
+src/WI/write_w90_win.m,Required grid/structure/optimization input writer.,ecc8b4ac8d4b9a492a57caea197b45acbb066353f57fd8286a5de5555bdcd3d4
+src/WI/write_wannier_cubes.m,"Called by scdm_m, supplies orbital/spread diagnostics.",b4e7ca1af55a5e758626810fb89b566d84b480c6de367592cc1d423e47b60c50

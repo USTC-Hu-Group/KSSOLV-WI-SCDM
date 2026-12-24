@@ -1,0 +1,48 @@
+# Add any directories, files, or patterns you don't want to be tracked by version control
+# MATLAB and Python working files
+*.asv
+*.m~
+*.mex*
+*.p
+*.pyc
+__pycache__/
+# Computed data: provide inputs in examples, regenerate these outputs.
+*.mat
+*.fig
+*.cube
+*.amn
+*.mmn
+*.eig
+*.nnkp
+*.chk
+*_hr.dat
+*.wout
+*.werr
+*.log
+*.out
+*.err
+UNK*
+scdm.in
+scdm_runtime.txt
+err.txt
+scdm_provenance/
+logs/
+results/
+tmp/
+wannier90_post/
+example/wi/analytic/_output/
+tests/wi/_work/
+_validation/
+# Local settings and credentials
+.env
+.env.*
+*.pem
+*.key
+*.ppk
+*askpass*
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Intentional upstream runtime assets retained by the source manifest
+!src/Util/Tools/vis/KSMolViewer.fig

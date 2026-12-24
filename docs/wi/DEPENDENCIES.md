@@ -2,7 +2,7 @@
 
 ## Included snapshot
 
-The supplied `kssolv-wi-scdm` tree is bundled with its `src`, `util`, `structure`, `example`, `test`, `doc`, `external` and `ppdata` directories. WI numerical functions are integrated under `src/WI`. A separate KSSOLV installation is neither required nor selected by environment variables. Use `KSSOLV_startup` from this root.
+The KSSOLV tree is bundled with its `src`, `util`, `structure`, `example`, `test`, `doc`, `external` and `ppdata` directories. WI numerical functions are integrated under `src/WI`. A separate KSSOLV installation is neither required nor selected by environment variables. Use `KSSOLV_startup` from this root.
 
 The key BlochHam/NSCF/PpData/library-selector files and the Si/Au/Mn UPF inputs were compared bytewise with the previously used local SOC KSSOLV copy and match it. The exact public upstream branch/commit is still unconfirmed. `SOURCE_MANIFEST.json` records the supplied snapshot hashes; it does not claim an official upstream revision.
 
@@ -32,7 +32,7 @@ WI examples use these bundled files, relative to this repository root:
 | `ppdata/default_FR/Au_ONCV_PBE_FR-1.3.upf` | Fully relativistic Au, valence 19 and 18 spatial PAOs. |
 | `ppdata/default_FR/Mn_ONCV_PBE_FR-1.3.upf` | Fully relativistic Mn, valence 15 and 18 spatial PAOs. |
 
-SOC doubles the spatial PAO count, producing 72 for AuMn. Fingerprints are in `SOURCE_MANIFEST.json` and the case JSON. The PAO code locates `ppdata` from this tree's `kssolvpptype` path and prefers the functional actually loaded in `ppvar`. It reads `PP_PSWFC/PP_CHI.*` and uses `Ggrid`, `ylmr`, `bessel`, `simpson` from the bundled solver.
+For the fully relativistic AuMn inputs, count 2j+1 columns per PP_RELWFC channel. Mn contributes 20 and Au contributes 20, giving 40 coupled spinor PAOs in the primitive cell. The spatial counts in the table are not used to determine this spinor dimension. Fingerprints are in `SOURCE_MANIFEST.json` and the case JSON. The PAO code locates `ppdata` from this tree's `kssolvpptype` path and prefers the functional actually loaded in `ppvar`. It reads `PP_PSWFC/PP_CHI.*` and uses `Ggrid`, `ylmr`, `bessel`, `simpson` from the bundled solver.
 
 Projectabilities use an identity plane-wave metric without PAW/ultrasoft augmentation. The base also contains other PP libraries for upstream functionality; their inclusion does not extend WI's overlap treatment. Review PP source/distribution rights before public release; a checksum is not a license.
 
@@ -42,7 +42,7 @@ Use `run_wi_example('soc',stage)` in a fresh process per stage. The existing `en
 
 ## Wannier90
 
-Obtain an executable from the [official distribution](https://wannier.org/download/). Historical scripts referred to 3.1.0; no particular executable version is verified for this branch. Example launchers use `W90_COMMAND`; the lower-level API accepts `W90Command` or falls back to `WANNIER90`, then `wannier90.x`.
+Obtain an executable from the [official distribution](https://wannier.org/download/). The study used 3.1.0. The version 1.1.0 software checks do not execute the external program. Example launchers use `W90_COMMAND`; the lower-level API accepts `W90Command` or falls back to `WANNIER90`, then `wannier90.x`.
 
 ```matlab
 setenv('W90_COMMAND','wannier90.x');
@@ -59,4 +59,4 @@ Current branch validation is recorded in `VALIDATION_RESULTS.json` and the root 
 
 Configure a MATLAB-supported Fortran compiler with `mex -setup FORTRAN`, then from `src/SCF_DCM/Potential/Vxc/VGCExchange` build `pbexsrF.F90` with the compiler/preprocessor settings appropriate to that MATLAB/platform. The source includes MATLAB `fintrf.h`; for a configured toolchain, `mex pbexsrF.F90` is a starting command, not a tested cross-platform build recipe. Keep the resulting platform binary local (ignored by Git). Full hybrid/screened-exchange calculations require validation after rebuilding. The PBE WI examples do not select this optional kernel.
 
-The unchanged WI path validator contains a legacy diagnostic mentioning `WI_ROOT`. In this branch it means checking the active `src/WI` function path; the validator does not read that environment variable. Normal startup and launchers require neither external-root variable. Historical upstream manuals under `doc` are retained for reference; use this branch README for current installation and WI commands.
+The WI path validator contains a legacy diagnostic mentioning `WI_ROOT`. In this branch it means checking the active `src/WI` function path; the validator does not read that environment variable. Normal startup and launchers require neither external-root variable. Historical upstream manuals under `doc` are retained for reference; use this branch README for current installation and WI commands.

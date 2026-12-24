@@ -1,15 +1,15 @@
 # Code structure and numerical workflow
 
-This guide summarizes the inspected implementation, including internal helpers and runtime lookups. It supersedes prototype interfaces described in the original project README. The release keeps 27 existing MATLAB functions in the `src/WI` directory of the bundled KSSOLV branch; none of those files was numerically rewritten. Source fingerprints and the selection of all 35 original `src` files are recorded in `SOURCE_MANIFEST.json` and `MODULE_SELECTION.csv`.
+This guide summarizes the inspected implementation, including internal helpers and runtime lookups. It supersedes prototype interfaces described in the original project README. The 53 MATLAB files in `src/WI` match the December 2026 implementation. [Source fingerprints](SOURCE_MANIFEST.json) and the [module inventory](MODULE_SELECTION.csv) identify the files used in version 1.1.0.
 
 ## Entry points and modules
 
 | Area | Functions | Responsibility |
 | --- | --- | --- |
 | Setup and validation | `KSSOLV_startup`, `validate_vitale_error_runtime`, `validate_soc_kssolv_runtime`, `enable_soc_blochham_compat` | Initialize bundled KSSOLV and prefer this WI source tree; check metric paths/formulas and SOC APIs. The SOC adapter creates a temporary class shadow before class loading. |
-| Bloch-state export | `write_UNK_files` | Inverse FFT of KSSOLV Basis coefficients, normalized scalar/spinor cell-periodic states in text UNK files. |
+| Bloch-state export | `write_UNK_files` | Inverse FFT of KSSOLV Basis coefficients, normalized scalar/spinor cell-periodic states in a binary cache or formatted UNK files. |
 | Inputs and parameter selection | `write_input_files`, `compute_pao_projectability`, `save_scdm_provenance` | Hartree/eV conversion, grid/structure metadata, PAO target count/projectability, optional filter fit and reproducibility records. |
-| SCDM subspace | `scdm_m`, `read_scdm_uniform_kgrid` | Anchor selection, weighted QR with column pivoting, all-k projections, polar factor by SVD, AMN and real-space orbitals. UNK and AMN helpers are local functions inside `scdm_m`. |
+| SCDM subspace | `scdm_m`, `read_scdm_uniform_kgrid` | Anchor selection, weighted QR with column pivoting, all-k projections, polar factor by SVD, AMN and real-space orbitals. The UNK reader uses `wi_read_unk_data`. The AMN writer is local to `scdm_m`. |
 | Direct interpolation | `compute_scdm_only_bands`, `compare_scdm_bands` | Projected Hamiltonian and grid-aware Fourier interpolation; the comparison wrapper also builds a path and plots bands. |
 | Transformed interpolation | `wi_scdm_f_params`, `wi_scdm_f_transform`, `wi_scdm_f_inverse` | Energy transform selection/evaluation and step-limited Newton inverse, used inside direct interpolation. |
 | Wannier90 interface | `run_wannier90`, `write_w90_win`, `write_w90_eig`, `write_w90_mmn`, `compare_w90_bands` | Prepare files, run preprocessing, generate overlaps, run MLWF optimization and read/interpolate HR output. HR readers/interpolators are local helpers in the comparison wrapper. |
@@ -21,7 +21,7 @@ This guide summarizes the inspected implementation, including internal helpers a
 ## Main flow
 
 ```text
-External KSSOLV: Atom / Crystal / setksopt -> scf -> nscf4c
+Bundled KSSOLV: Atom / Crystal / setksopt -> scf -> nscf4c
                                                    | (Crystal, Basis, Eigvals)
                                                    +-> write_UNK_files -> tmp/UNK*
                                                    +-> write_input_files
@@ -61,19 +61,19 @@ Material launchers dispatch a validated stage name with `feval`. Only the select
 5. The amplitude filter is `1` (isolated), `0.5*erfc((E-mu)/sigma)` (erfc), or `exp(-((E-mu)/sigma)^2)` (Gaussian). It multiplies the anchor wavefunctions directly before QRCP of their conjugate transpose.
 6. Selected spin-space rows determine spatial centers `x_c = x - round(x)`. At each k, sampled cell-periodic states are multiplied by `exp(2*pi*i*x_c*k)` and the amplitude filter. Their conjugate transpose is factored by SVD, producing `A(k)=U*V'` with orthonormal columns. Real-space reconstruction restores the Bloch phase and averages over the uniform mesh.
 
-For SOC, scalar PAOs are tensored with two spin components and the raw count doubles; this is not a separate j,mj recoupled atomic-orbital basis. Projectabilities use the identity plane-wave metric. PAW/ultrasoft overlap augmentation is not implemented. Norm-conserving UPF protocols obtain their data externally.
+For fully relativistic channels, `pao_spinor_harmonics` couples orbital and spin components into 2j+1 columns per channel. The AuMn example has 20 columns per atom. Scalar-relativistic channels used with spinors instead contribute 2(2l+1) columns. Projectabilities use the identity plane-wave metric. PAW/ultrasoft overlap augmentation is not implemented. The examples use the bundled norm-conserving UPF inputs.
 
 ## Interpolation modes
 
 | Mode | Entry | Operation and returned real-space matrix |
 | --- | --- | --- |
 | WI-SCDM | `compute_scdm_only_bands(...,'Method','wi-scdm')` | Lowdin `U=A*(A'*A)^(-1/2)`, `H_W=U'*diag(E)*U`, Fourier interpolation and diagonalization. `H_R` represents the physical projected Hamiltonian. |
-| WI-SCDM-f | Same entry, `'Method','wi-scdm-f'` | Transform DFT energies, project/FFT/interpolate the transformed Hamiltonian, diagonalize, then invert the transform. `H_R` represents **f(H)**, not physical H. |
+| WI-SCDM-HT (WI-SCDM-f) | Same entry, `'Method','wi-scdm-f'` | Transform DFT energies, project/FFT/interpolate the transformed Hamiltonian, diagonalize, then invert the transform. `H_R` represents **f(H)**, not physical H. |
 | SCDM+MLWF (`wlmf`) | `run_wannier90`, then `compare_w90_bands` | External Wannier90 initialized by SCDM. Default `dis_num_iter=0` preserves the supplied subspace while optimizing its gauge. HR interpolation uses degeneracies and optional WS-distance data. |
 
 `read_scdm_uniform_kgrid` validates a complete Cartesian-product uniform mesh, its index mapping and mesh origin `delta`. Shifted meshes obey `k=m./N+delta` modulo reciprocal vectors. Returned coefficients for centered integer R contain `exp(-2*pi*i*delta.R)`. Evaluation uses origin-adjusted coordinates and cosine symmetrization of even-grid Nyquist boundaries. This is an integer FFT cell, not a metric-defined Wigner-Seitz construction. Two legacy Cartesian-coordinate conversions use cell metadata.
 
-Transform defaults are `n=0.5`, `a=4*range(E_top)` (with a flat-band fallback), and `epsilon=max(E_top)` from the uniform-grid top band. Higher-level `compare_scdm_bands` instead supplies the largest finite DFT **path** energy for epsilon when unspecified. Retain this wrapper difference when comparing results. Record `transform_info` or set explicit parameters. No external Python `transform.py` is required.
+Transform defaults are `n=0.5`, `a=4*range(E_top)` (with a flat-band fallback), and `epsilon=max(E_top)` from the uniform-grid top band. The `compare_scdm_bands` wrapper passes these defaults through. Use `TransformN` equal to 0.5 or 3.0 for the two WI-SCDM-HT routes in the study. Record `transform_info` or set explicit parameters. No external Python `transform.py` is required.
 
 The inverse uses at most 50 step-limited Newton iterations with transformed residual tolerance `1e-14`. The transform is flat above epsilon. Positive transformed eigenvalues are clipped to epsilon; diagnostics describe inversion, not material accuracy. Near the plateau, a small transformed residual need not imply a comparably small physical-energy error.
 

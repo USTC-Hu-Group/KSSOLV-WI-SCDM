@@ -1,0 +1,7 @@
+# The source manifest verifies exact bytes, including inherited line endings.
+* -text
+*.pdf binary
+*.fig binary
+*.png binary
+*.jpg binary
+*.class binary

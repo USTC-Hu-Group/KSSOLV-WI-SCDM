@@ -1,6 +1,6 @@
 # Source provenance and license status
 
-This local branch combines the supplied KSSOLV tree and the earlier WI source release. It does not claim sole WI authorship of KSSOLV, solver dependencies, upstream Quantum ESPRESSO routines, or pseudopotentials. Original source headers and included third-party license files remain intact.
+This repository combines the supplied KSSOLV tree and the earlier WI source release. It does not claim sole WI authorship of KSSOLV, solver dependencies, upstream Quantum ESPRESSO routines, or pseudopotentials. Original source headers and included third-party license files remain intact.
 
 ## Existing notices preserved
 
@@ -18,11 +18,11 @@ The base has no authoritative repository-wide license or Git metadata identifyin
 
 ## WI translation provenance remains unresolved
 
-The original WI project's `README_SCDM.md`, line 6, states that MATLAB SCDM code was translated from Quantum ESPRESSO's `pw2wannier90.f90`; lines 273-275 identify GNU GPL. The original reference Fortran header credits the Quantum ESPRESSO/Wannier90 groups (2003-2013), with SCDM contributions by Valerio Vitale and noncollinear SCDM by Jae-Mo Lihm, among other named authors. A manuscript program-summary field instead lists BSD 3-clause. These are historical evidence from the source project, not a resolved license grant for this branch.
+The original WI project's `README_SCDM.md`, line 6, states that MATLAB SCDM code was translated from Quantum ESPRESSO's `pw2wannier90.f90`; lines 273-275 identify GNU GPL. The original reference Fortran header credits the Quantum ESPRESSO/Wannier90 groups (2003-2013), with SCDM contributions by Valerio Vitale and noncollinear SCDM by Jae-Mo Lihm, among other named authors. An earlier program-summary field listed BSD 3-clause. These are historical evidence from the source project, not a resolved license grant for this branch.
 
-The upstream `pw2wannier90.f90` reference was not copied into the earlier WI package or this branch. Omitting that reference does not remove obligations attached to translated/derived MATLAB code. Before publication, identify copied/translated portions, their source revisions and applicable license versions, retain all required attributions/texts, and obtain an authorized compatible project licensing decision. Reconcile the manuscript field with the actual software terms.
+The upstream `pw2wannier90.f90` reference was not copied into the earlier WI package or this branch. Omitting that reference does not remove obligations attached to translated/derived MATLAB code. To resolve this, identify copied/translated portions, their source revisions and applicable license versions, retain all required attributions/texts, and obtain an authorized compatible project licensing decision. Keep historical program-summary fields separate from verified software terms.
 
-Merging KSSOLV and WI makes the runtime source tree self-contained for the documented checks; it does not resolve the GPL/BSD issue or authorize PP redistribution. Public release remains pending these decisions. The provided screened-exchange GPL source and GPLv3 dependencies are additional reasons not to describe the whole tree as solely MIT/BSD.
+Merging KSSOLV and WI makes the runtime source tree self-contained for the documented checks; it does not resolve the GPL/BSD issue or authorize PP redistribution. The public repository retains these unresolved provenance questions. The provided screened-exchange GPL source and GPLv3 dependencies are additional reasons not to describe the whole tree as solely MIT/BSD.
 
 ## Runtime records
 
